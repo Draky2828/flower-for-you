@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050207">
+<title>Для тебя</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050207}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.caption{position:fixed;left:0;right:0;bottom:max(34px,env(safe-area-inset-bottom));text-align:center;
+color:#ffd7eb;font:600 clamp(17px,4.5vw,23px)/1.3 system-ui,sans-serif;letter-spacing:.13em;
+text-shadow:0 0 16px #ff3b91,0 0 32px #ff3b91;opacity:0;animation:show 1.5s ease 5s forwards;pointer-events:none}
+@keyframes show{to{opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="caption">ДЛЯ ТЕБЯ ♥</div>
+<script>
+(function(){
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W=0,H=0,D=1,items=[],start=0;
+const words=['*длятебя*','тебя♥','*для тебя*','♥длятебя♥'];
+function random(a,b){return a+Math.random()*(b-a)}
+function resize(){
+ D=Math.min(window.devicePixelRatio||1,2);
+ W=window.innerWidth; H=window.innerHeight;
+ canvas.width=Math.round(W*D); canvas.height=Math.round(H*D);
+ ctx.setTransform(D,0,0,D,0,0);
+ makeFlower();
+}
+function makeFlower(){
+ items=[];
+ const unit=Math.min(W,H);
+ const total=Math.max(1000,Math.min(1900,Math.floor(W*H/360)));
+ for(let i=0;i<total;i++){
+   const a=random(0,Math.PI*2);
+   const petal=Math.pow(Math.max(0,Math.cos(5*a)),2);
+   const rad=Math.sqrt(Math.random())*(.22+.78*petal)*unit*.31;
+   const tx=Math.cos(a)*rad;
+   const ty=Math.sin(a)*rad*1.08;
+   const fromA=random(0,Math.PI*2), fromR=random(unit*.42,unit*.78);
+   items.push({tx,ty,sx:Math.cos(fromA)*fromR,sy:Math.sin(fromA)*fromR,
+     word:words[Math.floor(Math.random()*words.length)],size:random(8,11),
+     pink:Math.random(),phase:random(0,6.28)});
+ }
+}
+function frame(t){
+ if(!start)start=t;
+ const sec=(t-start)/1000;
+ const progress=Math.max(0,Math.min(1,(sec-.3)/3.7));
+ const ease=1-Math.pow(1-progress,3);
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#050207';ctx.fillRect(0,0,W,H);
+ const cx=W/2,cy=H*.47,unit=Math.min(W,H);
+ const rotation=sec>4?Math.sin((sec-4)*.42)*.055:0;
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);
+ for(const p of items){
+   const x=(p.sx+(p.tx-p.sx)*ease);
+   const y=(p.sy+(p.ty-p.sy)*ease);
+   const alpha=(.78+.22*Math.sin(sec*2+p.phase))*Math.min(1,progress*1.4);
+   const rr=Math.round(155+p.pink*70),gg=Math.round(75+p.pink*100);
+   ctx.font=`700 ${p.size}px ui-monospace,SFMono-Regular,Menlo,monospace`;
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillStyle=p.pink>.15?`rgba(255,${rr},${gg},${alpha})`:`rgba(255,238,248,${alpha})`;
+   ctx.shadowColor='#ff4a9c';ctx.shadowBlur=5;
+   ctx.fillText(p.word,x,y);
+ }
+ ctx.restore();
+ // Tiny glowing points around the flower
+ ctx.shadowColor='#ff83bd';ctx.shadowBlur=9;
+ for(let i=0;i<28;i++){
+   const a=i*2.4+sec*.12,r=unit*.36+Math.sin(sec+i)*10;
+   ctx.fillStyle=`rgba(255,190,224,${.2+.25*(.5+.5*Math.sin(sec*1.7+i))})`;
+   ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r*1.08,1.2,0,Math.PI*2);ctx.fill();
+ }
+ requestAnimationFrame(frame);
+}
+window.addEventListener('resize',resize);
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
